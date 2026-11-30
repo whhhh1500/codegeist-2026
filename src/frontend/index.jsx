@@ -1,10 +1,10 @@
 /**
  * Jira issue panel: decision brief for a pending JSM approval, with
- * approve / decline / ask-requester actions.
+ * approve / decline / ask-requester / delegate actions.
  */
 import React, { useCallback, useEffect, useState } from 'react';
 import ForgeReconciler, {
-  Box, Button, Inline, Link, Lozenge, SectionMessage, Spinner, Stack, Strong, Text, TextArea, Em,
+  Box, Button, Inline, Link, Lozenge, SectionMessage, Spinner, Stack, Strong, Text, TextArea, Textfield, Em,
 } from '@forge/react';
 import { invoke } from '@forge/bridge';
 
@@ -33,6 +33,9 @@ const App = () => {
   const [busy, setBusy] = useState(false);
   const [reason, setReason] = useState('');
   const [question, setQuestion] = useState('');
+  const [delegateTo, setDelegateTo] = useState('');
+  const [until, setUntil] = useState('');
+  const [delegateNote, setDelegateNote] = useState('');
   const [flash, setFlash] = useState(null);
 
   const load = useCallback(async () => {
@@ -162,6 +165,37 @@ const App = () => {
             <TextArea placeholder="Question for the requester" value={question} onChange={(e) => setQuestion(e.target.value)} />
             <Button isDisabled={busy || question.trim().length < 3} onClick={() => run('askRequester', { question }, 'Question sent')}>
               Ask requester
+            </Button>
+          </Inline>
+          <Strong>Cover my queue</Strong>
+          <Text size="small">Add a teammate as approver on your pending requests, and on new ones, until the end date.</Text>
+          <Textfield
+            label="Delegate to"
+            name="delegateTo"
+            placeholder="Name or email"
+            value={delegateTo}
+            onChange={(e) => setDelegateTo(e.target.value)}
+          />
+          <Inline space="space.100" alignBlock="end">
+            <Textfield
+              label="Until"
+              name="until"
+              placeholder="YYYY-MM-DD"
+              value={until}
+              onChange={(e) => setUntil(e.target.value)}
+            />
+            <Textfield
+              label="Note"
+              name="delegateNote"
+              placeholder="Optional note"
+              value={delegateNote}
+              onChange={(e) => setDelegateNote(e.target.value)}
+            />
+            <Button
+              isDisabled={busy || delegateTo.trim().length < 2 || until.trim().length < 8}
+              onClick={() => run('delegate', { delegateTo, until, note: delegateNote }, 'Delegated')}
+            >
+              Delegate
             </Button>
           </Inline>
         </Stack>

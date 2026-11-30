@@ -34,5 +34,9 @@ npx @forge/cli@16 install -e development -s errorr0819dev.atlassian.net -p Jira 
 
 ## Next
 
-1. Open a pending APRV issue in the site UI, confirm the ApprovalPilot panel shows the same brief as the live check above, then invoke the `rovo:mcp` tools from a Rovo custom agent.
+1. Confirm the issue panel (including the new Cover my queue / Delegate form) against APRV-19..22, then invoke `rovo:mcp` from a Rovo custom agent.
 2. Production deploy, <3 min demo video, Devpost entry #2 (Business Teams + MCP bonus).
+
+## Issue panel actions
+
+Approvers who can answer the pending approval see Approve, Decline (reason required), Ask requester, and Delegate. Delegation saves an absence window, adds the teammate as an approver on currently pending requests, and covers new ones until the end date (YYYY-MM-DD, inclusive).
