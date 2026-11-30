@@ -1,0 +1,194 @@
+modules:
+  jira:issuePanel:
+    - key: approval-pilot-panel
+      resource: main
+      resolver:
+        function: resolver
+      render: native
+      title: ApprovalPilot
+      icon: https://developer.atlassian.com/platform/forge/images/icons/issue-panel-icon.svg
+
+  rovo:mcp:
+    - key: approval-pilot-mcp
+      name: ApprovalPilot MCP
+      tools:
+        - list-my-pending-approvals
+        - get-approval-brief
+        - approve-request
+        - decline-request
+        - delegate-approvals
+        - ask-requester
+
+  action:
+    - key: list-my-pending-approvals
+      name: List my pending approvals
+      function: listPendingFn
+      actionVerb: GET
+      description: >
+        Lists Jira Service Management requests waiting on the current user (or
+        on someone who delegated to them). Returns a short brief for each: key,
+        summary, amount, flags, and how long it has been pending.
+    - key: get-approval-brief
+      name: Get approval brief
+      function: getBriefFn
+      actionVerb: GET
+      description: >
+        Builds a decision brief for a customer request: what is asked, amount
+        and key fields, requester history, similar past approvals, linked policy
+        excerpts, and risk flags.
+      inputs:
+        issueKey:
+          title: Issue key
+          type: string
+          required: true
+          description: The request key, for example ITSM-12.
+    - key: approve-request
+      name: Approve request
+      function: approveFn
+      actionVerb: UPDATE
+      description: >
+        Approves the pending JSM approval on a request as the current user. Only
+        call after the user confirms.
+      inputs:
+        issueKey:
+          title: Issue key
+          type: string
+          required: true
+          description: The request key, for example ITSM-12.
+        approvalId:
+          title: Approval id
+          type: string
+          required: false
+          description: Optional approval id. Defaults to the first pending approval the
+            user can answer.
+        comment:
+          title: Comment
+          type: string
+          required: false
+          description: Optional audit comment to add after approving.
+    - key: decline-request
+      name: Decline request
+      function: declineFn
+      actionVerb: UPDATE
+      description: >
+        Declines the pending JSM approval on a request as the current user.
+        Always include a reason. Only call after the user confirms.
+      inputs:
+        issueKey:
+          title: Issue key
+          type: string
+          required: true
+          description: The request key, for example ITSM-12.
+        approvalId:
+          title: Approval id
+          type: string
+          required: false
+          description: Optional approval id. Defaults to the first pending approval the
+            user can answer.
+        reason:
+          title: Reason
+          type: string
+          required: true
+          description: Why the request is being declined. Posted as a comment.
+    - key: delegate-approvals
+      name: Delegate approvals
+      function: delegateFn
+      actionVerb: UPDATE
+      description: >
+        Sets an absence window so another person covers the current user's
+        pending and new JSM approvals until the given date. Adds the delegate as
+        an approver where the field allows it, and writes an audit comment.
+      inputs:
+        delegateTo:
+          title: Delegate to
+          type: string
+          required: true
+          description: Account id or display name / email of the covering approver.
+        until:
+          title: Until
+          type: string
+          required: true
+          description: Inclusive end date (YYYY-MM-DD) or ISO datetime for the absence
+            window.
+        note:
+          title: Note
+          type: string
+          required: false
+          description: Optional reason shown in the audit comment.
+    - key: ask-requester
+      name: Ask the requester
+      function: askRequesterFn
+      actionVerb: CREATE
+      description: >
+        Posts a customer-visible comment on the request asking the requester a
+        question (for example, missing amount or policy document).
+      inputs:
+        issueKey:
+          title: Issue key
+          type: string
+          required: true
+          description: The request key, for example ITSM-12.
+        question:
+          title: Question
+          type: string
+          required: true
+          description: The question to ask the requester.
+
+  scheduledTrigger:
+    - key: stale-approval-nudge
+      function: nudgeFn
+      interval: hour
+
+  function:
+    - key: resolver
+      handler: index.handler
+    - key: listPendingFn
+      handler: index.listPendingFn
+    - key: getBriefFn
+      handler: index.getBriefFn
+    - key: approveFn
+      handler: index.approveFn
+    - key: declineFn
+      handler: index.declineFn
+    - key: delegateFn
+      handler: index.delegateFn
+    - key: askRequesterFn
+      handler: index.askRequesterFn
+    - key: nudgeFn
+      handler: index.onStaleNudge
+
+resources:
+  - key: main
+    path: src/frontend/index.jsx
+
+permissions:
+  scopes:
+    - read:jira-work
+    - write:jira-work
+    - read:jira-user
+    - read:servicedesk-request
+    - write:servicedesk-request
+    - read:page:confluence
+    - read:confluence-content.summary
+    - search:confluence
+    - read:confluence-user
+    - storage:app
+
+app:
+  runtime:
+    name: nodejs24.x
+    memoryMB: 256
+    architecture: arm64
+  compatibility:
+    jira:
+      required: true
+    confluence:
+      required: false
+  rovo:
+    tag: apilot
+    description: Approval briefs, policy checks, and approve or delegate from agents
+    keywords:
+      - approvals
+      - jsm
+      - policy
+  id: ari:cloud:ecosystem::app/0af462e1-cd58-4561-9a23-5cfe19efb8e6
