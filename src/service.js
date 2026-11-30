@@ -1,4 +1,5 @@
 import { buildBrief } from './lib/brief.js';
+import { classifyDecision } from './lib/flags.js';
 import {
   getIssue, getApprovals, getMyself, searchJql, issueSearchToModel,
   answerApproval, addPublicComment, searchUsers, normalizeIssue,
@@ -30,19 +31,30 @@ function approverNamesFrom(approvals) {
   return names;
 }
 
+async function withDecisions(items) {
+  return Promise.all((items || []).map(async (item) => {
+    const approvals = await getApprovals(item.key).catch(() => []);
+    return { ...item, approvals, decision: classifyDecision({ ...item, approvals }) };
+  }));
+}
+
 export async function buildIssueBrief(issueKey) {
   if (!issueKey) throw new Error('issueKey is required');
   const [raw, approvals] = await Promise.all([getIssue(issueKey), getApprovals(issueKey).catch(() => [])]);
   const issue = normalizeIssue({ ...raw, approverNames: approverNamesFrom(approvals) });
   const reporterId = issue.requester?.accountId;
+  const projectKey = raw.fields?.project?.key;
   let requesterHistory = [];
   if (reporterId) {
-    const found = await searchJql(`reporter = "${reporterId}" AND key != ${issueKey} AND resolution is not EMPTY ORDER BY resolved DESC`, 10);
-    requesterHistory = found.map(issueSearchToModel);
+    const found = await searchJql('reporter = "' + reporterId + '" AND key != ' + issueKey + ' AND status != "Waiting for approval" ORDER BY updated DESC', 15);
+    const withDec = await withDecisions(found.map(issueSearchToModel));
+    requesterHistory = withDec.filter((h) => h.decision === 'approved' || h.decision === 'declined');
   }
-  const typeClause = issue.requestType ? `issuetype = "${issue.requestType.replace(/"/g, '\\"')}" AND ` : '';
-  const similarRaw = await searchJql(`${typeClause}key != ${issueKey} AND approval is not EMPTY AND resolution is not EMPTY ORDER BY resolved DESC`, 20).catch(() => []);
-  const similar = similarRaw.map(issueSearchToModel);
+  const similarJql = projectKey
+    ? 'project = ' + projectKey + ' AND key != ' + issueKey + ' AND status != "Waiting for approval" ORDER BY updated DESC'
+    : 'key != ' + issueKey + ' AND status != "Waiting for approval" ORDER BY updated DESC';
+  const similarRaw = await searchJql(similarJql, 20).catch(() => []);
+  const similar = await withDecisions(similarRaw.map(issueSearchToModel));
   const policyPages = await findPolicyPages(issue);
   const pendingSince = issue.created;
   return buildBrief({

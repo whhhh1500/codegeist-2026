@@ -1,8 +1,8 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { extractAmounts, primaryAmount, parseUntil, median, tokenize, jaccard } from '../src/lib/text.js';
-import { parsePolicyRules, buildFlags, recommend, similarScore } from '../src/lib/flags.js';
-import { buildBrief, normalizeIssue, adfToText, compactHistory } from '../src/lib/brief.js';
+import { parsePolicyRules, buildFlags, recommend, similarScore, classifyDecision, roleIsCovered } from '../src/lib/flags.js';
+import { buildBrief, normalizeIssue, adfToText, compactHistory, requestTypeFrom } from '../src/lib/brief.js';
 
 describe('amount parsing', () => {
   it('reads $5,000 and USD 5k and 5000 USD', () => {
@@ -208,5 +208,122 @@ describe('helpers', () => {
     assert.equal(median([1, 2, 3, 4]), 2.5);
     assert.ok(tokenize('Please approve this request for laptops').includes('laptops'));
     assert.ok(jaccard(['laptop', 'renewal'], ['laptop', 'mouse']) > 0);
+  });
+});
+
+describe('live policy and JSM quirks', () => {
+  const policy = 'All purchases must include the vendor name, a dollar amount, and a business justification. Purchases over $5,000 need CFO approval. Purchases over $100 and at or under $5,000 may be approved by a manager. Software subscriptions greater than $10k must be approved by Legal.';
+  const now = Date.parse('2026-12-01T04:00:00Z');
+
+  it('parses required thresholds and a permissive manager band', () => {
+    const rules = parsePolicyRules(policy);
+    const cfo = rules.find((r) => r.role === 'CFO');
+    const mgr = rules.find((r) => /manager/i.test(r.role));
+    const legal = rules.find((r) => r.role === 'Legal');
+    assert.equal(cfo.threshold, 5000);
+    assert.equal(cfo.kind, 'required');
+    assert.equal(mgr.threshold, 100);
+    assert.equal(mgr.cap, 5000);
+    assert.equal(mgr.kind, 'permissive');
+    assert.equal(legal.threshold, 10000);
+    assert.equal(legal.kind, 'required');
+  });
+
+  it('treats generic manager role as covered when any named approver is assigned', () => {
+    assert.equal(roleIsCovered('a manager', ['Zhang Shuai']), true);
+    assert.equal(roleIsCovered('CFO', ['Zhang Shuai']), false);
+    assert.equal(roleIsCovered('CFO', ['Jordan CFO']), true);
+  });
+
+  it('does not mismatch a mid-band Figma renewal just because the approver is not named Manager', () => {
+    const flags = buildFlags({
+      issue: {
+        summary: 'Annual Figma organization license renewal',
+        description: 'Renew the Figma Organization software subscription for 30 designers, vendor Figma, amount $3,900.',
+        amount: 3900,
+        approverNames: ['Zhang Shuai'],
+        created: '2026-12-01T00:00:00Z',
+      },
+      policyRules: parsePolicyRules(policy),
+      requesterHistory: [{ key: 'APRV-16', decision: 'approved' }],
+      now,
+    });
+    assert.ok(!flags.some((f) => f.code === 'policy_mismatch'));
+    const hit = flags.find((f) => f.code === 'policy_threshold');
+    assert.ok(hit);
+    assert.equal(hit.level, 'info');
+    assert.equal(recommend(flags), 'approve_under_policy');
+  });
+
+  it('flags missing amount on a short Buy ... purchase', () => {
+    const flags = buildFlags({
+      issue: {
+        summary: 'Buy office monitors',
+        description: 'need monitors',
+        requestType: 'Purchase over $100',
+        amount: null,
+        created: '2026-12-01T00:00:00Z',
+      },
+      requesterHistory: [{ key: 'APRV-16', decision: 'approved' }],
+      now,
+    });
+    assert.ok(flags.some((f) => f.code === 'missing_amount'));
+    assert.ok(flags.some((f) => f.code === 'missing_info'));
+    assert.equal(recommend(flags), 'ask_requester');
+  });
+
+  it('classifies JSM approval decisions even when resolution is empty or Cannot Reproduce', () => {
+    assert.equal(classifyDecision({ status: 'Waiting for approval' }), 'pending');
+    assert.equal(classifyDecision({ status: 'Waiting for support', resolution: null, approvals: [{ finalDecision: 'approved' }] }), 'approved');
+    assert.equal(classifyDecision({ status: 'Resolved', resolution: 'Cannot Reproduce', approvals: [{ finalDecision: 'declined' }] }), 'declined');
+    const h = compactHistory([
+      { key: 'A', status: 'Waiting for approval' },
+      { key: 'B', status: 'Waiting for support', approvals: [{ finalDecision: 'approved' }] },
+      { key: 'C', status: 'Resolved', resolution: 'Cannot Reproduce', approvals: [{ finalDecision: 'declined' }] },
+    ]);
+    assert.equal(h.approved, 1);
+    assert.equal(h.declined, 1);
+    assert.equal(h.total, 3);
+  });
+
+  it('reads JSM request type and approver names from live-shaped issues', () => {
+    const issue = {
+      key: 'APRV-19',
+      names: { customfield_10010: 'Request Type' },
+      fields: {
+        summary: 'Laptop purchase for executive office',
+        description: 'Purchase a MacBook Pro 16-inch for the executive office, vendor Apple, amount $8,500.',
+        created: '2026-12-01T00:00:00Z',
+        status: { name: 'Waiting for approval' },
+        reporter: { accountId: 'jamie', displayName: 'Jamie Chen' },
+        customfield_10010: { requestType: { id: '8', name: 'Purchase over $100' } },
+      },
+    };
+    assert.equal(requestTypeFrom(issue.fields, issue), 'Purchase over $100');
+    const brief = buildBrief({
+      issue,
+      approvals: [{ id: '19', finalDecision: 'pending', approvers: [{ approver: { displayName: 'Zhang Shuai' }, approverDecision: 'pending' }] }],
+      requesterHistory: [
+        { key: 'APRV-16', summary: 'Laptop purchase for design team', status: 'Waiting for support', amount: 1200, requestType: 'Purchase over $100', approvals: [{ finalDecision: 'approved' }] },
+        { key: 'APRV-17', summary: 'Laptop purchase for engineering new hire', status: 'Waiting for support', amount: 1400, requestType: 'Purchase over $100', approvals: [{ finalDecision: 'approved' }] },
+        { key: 'APRV-18', summary: 'Laptop purchase for contractor', status: 'Resolved', resolution: 'Cannot Reproduce', amount: 1300, requestType: 'Purchase over $100', approvals: [{ finalDecision: 'declined' }] },
+        { key: 'APRV-20', summary: 'Annual Figma organization license renewal', status: 'Waiting for approval', amount: 3900, requestType: 'Purchase over $100' },
+      ],
+      similar: [
+        { key: 'APRV-16', summary: 'Laptop purchase for design team', description: 'Dell XPS $1,200', amount: 1200, requestType: 'Purchase over $100', decision: 'approved' },
+        { key: 'APRV-17', summary: 'Laptop purchase for engineering new hire', description: 'MacBook $1,400', amount: 1400, requestType: 'Purchase over $100', decision: 'approved' },
+        { key: 'APRV-18', summary: 'Laptop purchase for contractor', description: 'ThinkPad $1,300', amount: 1300, requestType: 'Purchase over $100', status: 'Resolved', resolution: 'Cannot Reproduce', approvals: [{ finalDecision: 'declined' }] },
+      ],
+      policyPages: [{ id: '4947969', title: 'Purchase approval policy', excerpt: policy }],
+      now,
+    });
+    assert.equal(brief.requestType, 'Purchase over $100');
+    assert.equal(brief.amount, 8500);
+    assert.equal(brief.history.approved, 2);
+    assert.equal(brief.history.declined, 1);
+    assert.ok(brief.flags.some((f) => f.code === 'policy_mismatch' && f.role === 'CFO'));
+    assert.ok(brief.flags.some((f) => f.code === 'unusual_amount'));
+    assert.ok(brief.flags.some((f) => f.code === 'similar_declined'));
+    assert.equal(brief.recommendation, 'review');
   });
 });

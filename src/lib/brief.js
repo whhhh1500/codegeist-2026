@@ -1,8 +1,37 @@
 import { primaryAmount, tokenize } from './text.js';
-import { parsePolicyRules, similarScore, buildFlags, recommend } from './flags.js';
+import { parsePolicyRules, similarScore, buildFlags, recommend, classifyDecision } from './flags.js';
 
 const INTERESTING_FIELD = /amount|cost|price|vendor|supplier|start|end|department|manager|justification|license|term|quantity|budget|cost center|entity|legal/i;
 const SKIP_FIELD = /status|assignee|reporter|created|updated|resolution|priority|description|summary|attachment|comment/i;
+
+export function requestTypeFrom(fv = {}, raw = {}) {
+  if (typeof raw.requestType === 'string' && raw.requestType) return raw.requestType;
+  if (raw.requestType && raw.requestType.name) return raw.requestType.name;
+  if (fv.requestType && fv.requestType.name) return fv.requestType.name;
+  const names = raw.names || {};
+  for (const [id, value] of Object.entries(fv || {})) {
+    if (value && typeof value === 'object' && value.requestType && value.requestType.name) {
+      return value.requestType.name;
+    }
+    const name = names[id] || '';
+    if (/^request type$/i.test(name) && value) {
+      return value.name || value.value || null;
+    }
+  }
+  return null;
+}
+
+export function approverNamesFrom(approvals = []) {
+  const names = [];
+  for (const a of approvals || []) {
+    for (const row of a.approvers || []) {
+      const u = row.approver || row;
+      const name = u.displayName || u.name || u.emailAddress;
+      if (name) names.push(name);
+    }
+  }
+  return names;
+}
 
 export function collectFieldText(issue) {
   const parts = [issue?.summary, issue?.description];
@@ -25,7 +54,7 @@ export function normalizeIssue(raw) {
   }
   const description = adfToText(fv.description) || raw.description || '';
   const summary = fv.summary || raw.summary || '';
-  const requestType = fv.requestType?.name || fv['customfield_request_type']?.requestType?.name || raw.requestType || null;
+  const requestType = requestTypeFrom(fv, raw);
   const requester = userFrom(fv.reporter) || raw.requester || null;
   const text = [summary, description, ...fields.map((f) => `${f.name} ${f.value}`)].join('\n');
   const amount = raw.amount != null ? raw.amount : primaryAmount(text);
@@ -83,8 +112,8 @@ function userFrom(u) {
 }
 
 export function compactHistory(items = []) {
-  const approved = items.filter((i) => /approv/i.test(`${i.resolution || ''} ${i.status || ''}`)).length;
-  const declined = items.filter((i) => /decline|denied|rejected/i.test(`${i.resolution || ''} ${i.status || ''}`)).length;
+  const approved = items.filter((i) => classifyDecision(i) === 'approved').length;
+  const declined = items.filter((i) => classifyDecision(i) === 'declined').length;
   return {
     total: items.length,
     approved,
@@ -96,6 +125,7 @@ export function compactHistory(items = []) {
       status: i.status,
       resolution: i.resolution || null,
       amount: i.amount ?? null,
+      decision: classifyDecision(i),
     })),
   };
 }
@@ -115,17 +145,30 @@ export function buildBrief({
 
   const policyText = policyPages.map((p) => `${p.title || ''}\n${p.excerpt || ''}`).join('\n');
   const policyRules = parsePolicyRules(policyText);
-  const rankedSimilar = similar
+  const scoredSimilar = similar
     .map((s) => ({ ...s, score: similarScore(normalized, s) }))
     .filter((s) => s.score >= 0.3)
-    .sort((a, b) => b.score - a.score)
-    .slice(0, 5);
+    .sort((a, b) => {
+      const rank = (x) => {
+        const d = classifyDecision(x);
+        return d === 'canceled' || d === 'pending' ? 1 : 0;
+      };
+      return rank(a) - rank(b) || b.score - a.score;
+    });
+  const rankedSimilar = scoredSimilar.slice(0, 5);
 
+  if ((!normalized.approverNames || !normalized.approverNames.length) && approvals) {
+    normalized.approverNames = approverNamesFrom(approvals);
+  }
+  const resolvedHistory = requesterHistory.filter((h) => {
+    const d = classifyDecision(h);
+    return d === 'approved' || d === 'declined';
+  });
   const flags = buildFlags({
     issue: normalized,
-    similar: rankedSimilar.length ? rankedSimilar : similar,
+    similar: scoredSimilar.length ? scoredSimilar : similar,
     policyRules,
-    requesterHistory,
+    requesterHistory: resolvedHistory,
     staleAfterDays,
     now,
   });
@@ -148,7 +191,7 @@ export function buildBrief({
       approvers: a.approvers || [],
       finalDecision: a.finalDecision || 'pending',
     })),
-    history: compactHistory(requesterHistory),
+    history: compactHistory(resolvedHistory),
     similar: rankedSimilar.map((s) => ({
       key: s.key,
       summary: s.summary,

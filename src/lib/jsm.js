@@ -1,5 +1,5 @@
 import api, { route, assumeTrustedRoute } from '@forge/api';
-import { normalizeIssue, adfToText } from './brief.js';
+import { normalizeIssue, adfToText, requestTypeFrom } from './brief.js';
 import { primaryAmount } from './text.js';
 
 const jsonHeaders = { Accept: 'application/json', 'Content-Type': 'application/json' };
@@ -77,7 +77,7 @@ export async function searchJql(jql, maxResults = 20) {
       body: JSON.stringify({
         jql,
         maxResults,
-        fields: ['summary', 'description', 'status', 'resolution', 'reporter', 'created', 'issuetype'],
+        fields: ['summary', 'description', 'status', 'resolution', 'reporter', 'created', 'issuetype', 'customfield_10010'],
       }),
     });
     return data.issues || data.values || [];
@@ -130,7 +130,7 @@ export function issueSearchToModel(issue) {
     description,
     status: fv.status?.name || null,
     resolution: fv.resolution?.name || null,
-    requestType: fv.issuetype?.name || null,
+    requestType: requestTypeFrom(fv, issue),
     amount: primaryAmount(`${summary}\n${description}`),
     requester: fv.reporter ? { accountId: fv.reporter.accountId, displayName: fv.reporter.displayName } : null,
     created: fv.created || null,

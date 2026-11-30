@@ -11,8 +11,11 @@ Entry #1 [Decision Memory](https://github.com/whhhh1500/decision-memory) is a So
 - `rovo:mcp` is Preview (supported). Manifest includes `app.rovo` metadata (needs Forge CLI 16+ to deploy).
 - App registered and **deployed to development v2.0.0**, installed on Jira + Confluence at `errorr0819dev.atlassian.net`.
 - App id: `ari:cloud:ecosystem::app/0af462e1-cd58-4561-9a23-5cfe19efb8e6`
-- JSM project **APRV** (Approval Pilot Demo, service desk id 1) created on the same site. Built-in request types include "Purchase over $100" and "Purchase under $100".
-- Unit tests: `npm test` (13 passing) cover amount/policy parsing, risk flags, similarity, and recommendations.
+- JSM project **APRV** (service desk id 1). Default assignee is UNASSIGNED (required: the approval workflow excludes reporter and assignee, so a PROJECT_LEAD default emptied the approver list).
+- Purchase policy: https://errorr0819dev.atlassian.net/wiki/spaces/ENG/pages/4947969/Purchase+approval+policy
+- Demo data (customer Jamie Chen, approver Zhang Shuai): APRV-16 Dell $1,200 approved, APRV-17 MacBook $1,400 approved, APRV-18 ThinkPad $1,300 declined, pending APRV-19 exec MacBook $8,500, APRV-20 Figma $3,900, APRV-21 "Buy office monitors", APRV-22 GitHub Advanced Security $15,000. Reseed with `python3 scripts/seed_aprv.py`.
+- Live brief check against those tickets: APRV-19 review (policy_mismatch CFO, unusual_amount, similar_declined), APRV-20 approve_under_policy, APRV-21 ask_requester (missing_amount + missing_info), APRV-22 review (policy_mismatch Legal).
+- Unit tests: `npm test` (19 passing) cover policy bands, JSM approval decisions, request-type extraction, and the live flag cases above.
 
 External MCP endpoint (after enabling tools in Admin): `https://mcp.atlassian.com/forge/0af462e1-cd58-4561-9a23-5cfe19efb8e6`
 
@@ -31,6 +34,5 @@ npx @forge/cli@16 install -e development -s errorr0819dev.atlassian.net -p Jira 
 
 ## Next
 
-1. Seed a Confluence purchase policy page and demo APRV requests (with multi-level approvals).
-2. Open an APRV issue, verify the ApprovalPilot panel brief, then invoke MCP tools from a Rovo custom agent.
-3. Production deploy, <3 min demo video, Devpost entry #2 (Business Teams + MCP bonus).
+1. Open a pending APRV issue in the site UI, confirm the ApprovalPilot panel shows the same brief as the live check above, then invoke the `rovo:mcp` tools from a Rovo custom agent.
+2. Production deploy, <3 min demo video, Devpost entry #2 (Business Teams + MCP bonus).
