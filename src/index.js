@@ -17,6 +17,8 @@ resolver.define('getBrief', async (req) => {
   return buildIssueBrief(key);
 });
 
+resolver.define('listPending', async () => listPendingForUser());
+
 resolver.define('approve', async (req) => approveRequest({ ...req.payload, context: req.context, issueKey: issueKeyOf(req, req.context?.extension?.issue?.key) }));
 resolver.define('decline', async (req) => declineRequest({ ...req.payload, context: req.context, issueKey: issueKeyOf(req, req.context?.extension?.issue?.key) }));
 resolver.define('delegate', async (req) => delegateApprovals({ ...req.payload, context: req.context }));

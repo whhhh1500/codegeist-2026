@@ -182,6 +182,7 @@ export function buildBrief({
     requester: normalized.requester,
     amount: normalized.amount,
     created: normalized.created,
+    pendingSince: normalized.pendingSince || normalized.created || null,
     status: normalized.status,
     fields: normalized.fields || [],
     pendingApprovals: pending.map((a) => ({

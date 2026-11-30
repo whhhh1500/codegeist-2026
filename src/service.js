@@ -1,5 +1,6 @@
 import { buildBrief } from './lib/brief.js';
 import { classifyDecision } from './lib/flags.js';
+import { decorateQueueItem, sortQueue, summarizeQueue } from './lib/queue.js';
 import {
   getIssue, getApprovals, getMyself, searchJql, issueSearchToModel,
   answerApproval, addPublicComment, searchUsers, normalizeIssue,
@@ -80,8 +81,13 @@ export async function listPendingForUser() {
       extraIssues.push(issue);
     }
   }
+  const mineKeys = new Set(mine.map((issue) => issue.key));
   const items = [];
+  const seen = new Set();
   for (const issue of [...mine, ...extraIssues]) {
+    if (seen.has(issue.key)) continue;
+    seen.add(issue.key);
+    const delegated = extraKeys.has(issue.key) && !mineKeys.has(issue.key);
     try {
       const brief = await buildIssueBrief(issue.key);
       items.push({
@@ -93,13 +99,29 @@ export async function listPendingForUser() {
         flags: brief.flags,
         recommendation: brief.recommendation,
         pendingApprovals: brief.pendingApprovals,
-        delegated: extraKeys.has(issue.key),
+        pendingSince: brief.pendingSince || brief.created || issue.fields?.created || issue.created || null,
+        created: brief.created || issue.fields?.created || issue.created || null,
+        delegated,
       });
     } catch (e) {
-      items.push({ key: issue.key, summary: issue.fields?.summary, error: e.message });
+      items.push({
+        key: issue.key,
+        summary: issue.fields?.summary,
+        error: e.message,
+        pendingSince: issue.fields?.created || issue.created || null,
+        created: issue.fields?.created || issue.created || null,
+        delegated,
+      });
     }
   }
-  return { accountId: me.accountId, displayName: me.displayName, count: items.length, items };
+  const decorated = sortQueue(items.map((item) => decorateQueueItem(item)));
+  return {
+    accountId: me.accountId,
+    displayName: me.displayName,
+    count: decorated.length,
+    items: decorated,
+    counts: summarizeQueue(decorated),
+  };
 }
 
 async function pickApproval(issueKey, approvalId) {

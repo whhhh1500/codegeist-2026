@@ -8,6 +8,23 @@ modules:
       title: ApprovalPilot
       icon: https://developer.atlassian.com/platform/forge/images/icons/issue-panel-icon.svg
 
+  jira:globalPage:
+    - key: approval-pilot-queue
+      resource: queue
+      resolver:
+        function: resolver
+      render: native
+      title: ApprovalPilot
+      layout: basic
+
+  jira:projectPage:
+    - key: approval-pilot-project-queue
+      resource: queue
+      resolver:
+        function: resolver
+      render: native
+      title: ApprovalPilot Queue
+
   rovo:mcp:
     - key: approval-pilot-mcp
       name: ApprovalPilot MCP
@@ -160,6 +177,8 @@ modules:
 resources:
   - key: main
     path: src/frontend/index.jsx
+  - key: queue
+    path: src/frontend/queue.jsx
 
 permissions:
   scopes:
