@@ -41,7 +41,7 @@ Unit tests without a site: `npm install && npm test`.
 ## Develop
 
 ```bash
-set -a && source ~/.forge_env && set +a   # or forge login
+set -a && source ~/.forge_env && set +a   # or forge login; see RUNBOOK.md
 npm test
 npm install
 # deploy requires Forge CLI 16+ because of app.rovo
