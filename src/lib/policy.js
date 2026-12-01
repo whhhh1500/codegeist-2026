@@ -1,10 +1,6 @@
 import api, { route } from '@forge/api';
 import { tokenize } from './text.js';
-
-function excerptFrom(page) {
-  const body = page.body?.storage?.value || page.body?.view?.value || page.excerpt || '';
-  return String(body).replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
-}
+import { policyPagesFromSearch } from './policyLinks.js';
 
 export async function findPolicyPages({ requestType, summary, description } = {}) {
   const tokens = tokenize([requestType, summary].filter(Boolean).join(' ')).slice(0, 4);
@@ -18,13 +14,7 @@ export async function findPolicyPages({ requestType, summary, description } = {}
     );
     if (!res.ok) return [];
     const data = await res.json();
-    const results = data.results || [];
-    return results.map((p) => ({
-      id: p.id,
-      title: p.title,
-      excerpt: excerptFrom(p),
-      url: p._links?.webui ? `https://errorr0819dev.atlassian.net/wiki${p._links.webui}` : null,
-    }));
+    return policyPagesFromSearch(data);
   } catch {
     return [];
   }
