@@ -55,6 +55,7 @@ export function isActive(record, now = Date.now()) {
 
 export async function applyDelegationToIssue(issueKey, record) {
   const added = await addApproverToIssue(issueKey, record.toAccountId);
+  if (added?.already) return added;
   const untilDay = record.until.slice(0, 10);
   await addPublicComment(
     issueKey,

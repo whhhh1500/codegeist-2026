@@ -15,6 +15,12 @@ const REC = {
   approve_under_policy: { appearance: 'success', label: 'Approvable' },
 };
 
+const SLA = {
+  aging: { appearance: 'moved', label: 'Aging' },
+  stale: { appearance: 'removed', label: 'Stale' },
+  escalate: { appearance: 'removed', label: 'Escalate' },
+};
+
 const money = (n) => (n == null ? '—' : `$${Number(n).toLocaleString()}`);
 
 const ageLabel = (days) => {
@@ -96,7 +102,7 @@ const App = () => {
   }
 
   const items = data.items || [];
-  const counts = data.counts || { review: 0, ask: 0, approvable: 0, errors: 0, delegated: 0 };
+  const counts = data.counts || { review: 0, ask: 0, approvable: 0, errors: 0, delegated: 0, aging: 0, stale: 0, escalate: 0 };
 
   return (
     <Stack space="space.200">
@@ -112,6 +118,10 @@ const App = () => {
         <Text>ask requester</Text>
         <Badge appearance="discovery">{counts.delegated}</Badge>
         <Text>delegated to you</Text>
+        <Badge appearance="moved">{counts.aging || 0}</Badge>
+        <Text>aging</Text>
+        <Badge appearance="important">{(counts.stale || 0) + (counts.escalate || 0)}</Badge>
+        <Text>past SLA</Text>
         <Badge appearance="removed">{counts.errors}</Badge>
         <Text>errors</Text>
       </Inline>
@@ -186,6 +196,11 @@ const App = () => {
                     <Text>{money(item.amount)}</Text>
                     <Lozenge appearance={rec.appearance} isBold={item.recommendation === 'review'}>{rec.label}</Lozenge>
                     <Text>{ageLabel(item.ageDays)}</Text>
+                    {item.sla && SLA[item.sla.band] ? (
+                      <Lozenge appearance={SLA[item.sla.band].appearance} isBold={item.sla.band === 'escalate'}>
+                        {SLA[item.sla.band].label}
+                      </Lozenge>
+                    ) : null}
                     {item.delegated ? <Lozenge appearance="inprogress">Delegated</Lozenge> : null}
                     {!item.error && (
                       <Button

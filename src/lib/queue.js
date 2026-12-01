@@ -2,6 +2,8 @@
  * Pure helpers for the ApprovalPilot queue page.
  * No Forge imports — safe to unit test in Node.
  */
+import { slaOf } from './sla.js';
+
 
 const RISK_RANK = {
   review: 0,
@@ -56,7 +58,8 @@ export function decorateQueueItem(item = {}, now = Date.now()) {
     amount: item.amount,
     key: item.key,
   });
-  return { ...item, ageDays, riskRank, sortKey };
+  const sla = slaOf(item, now);
+  return { ...item, ageDays, riskRank, sortKey, sla };
 }
 
 function compareQueueItems(a, b) {
@@ -81,13 +84,17 @@ export function sortQueue(items = [], now = Date.now()) {
 }
 
 export function summarizeQueue(items = []) {
-  const counts = { review: 0, ask: 0, approvable: 0, errors: 0, delegated: 0 };
+  const counts = { review: 0, ask: 0, approvable: 0, errors: 0, delegated: 0, aging: 0, stale: 0, escalate: 0 };
   for (const item of items || []) {
     if (item?.error) counts.errors += 1;
     else if (item?.recommendation === 'review') counts.review += 1;
     else if (item?.recommendation === 'ask_requester') counts.ask += 1;
     else if (item?.recommendation === 'approve_under_policy') counts.approvable += 1;
     if (item?.delegated) counts.delegated += 1;
+    const band = item?.sla?.band;
+    if (band === 'aging') counts.aging += 1;
+    else if (band === 'stale') counts.stale += 1;
+    else if (band === 'escalate') counts.escalate += 1;
   }
   return counts;
 }

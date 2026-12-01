@@ -1,9 +1,10 @@
 import { buildBrief } from './lib/brief.js';
 import { classifyDecision } from './lib/flags.js';
 import { decorateQueueItem, sortQueue, summarizeQueue } from './lib/queue.js';
+import { planStalePass, formatNudgeComment } from './lib/sla.js';
 import {
   getIssue, getApprovals, getMyself, searchJql, issueSearchToModel,
-  answerApproval, addPublicComment, searchUsers, normalizeIssue,
+  answerApproval, addPublicComment, addInternalComment, searchUsers, normalizeIssue,
 } from './lib/jsm.js';
 import { findPolicyPages } from './lib/policy.js';
 import { saveDelegation, getDelegation, listActiveIncoming, isActive, applyToPending } from './lib/delegate.js';
@@ -185,33 +186,64 @@ export async function askRequester(input) {
   return { ok: true, issueKey, commentId: comment?.id || null };
 }
 
-export async function onStaleNudge() {
-  const pending = await searchJql('approval = pending() ORDER BY created ASC', 50).catch(() => []);
-  const nudged = [];
-  for (const issue of pending) {
-    const key = issue.key;
-    const created = issue.fields?.created;
-    const age = created ? (Date.now() - new Date(created).getTime()) / 86400000 : 0;
-    if (age < 2) continue;
-    const stampKey = `nudge:${key}`;
-    let last = null;
-    try { last = await kvs.get(stampKey); } catch { /* ignore */ }
-    if (last && Date.now() - new Date(last.at).getTime() < 2 * 86400000) continue;
+async function loadNudgeStamps(keys) {
+  const out = {};
+  for (const key of keys || []) {
+    if (!key) continue;
     try {
-      const brief = await buildIssueBrief(key);
-      const flagText = brief.flags.map((f) => f.message).join(' ');
-      await addPublicComment(
-        key,
-        `ApprovalPilot reminder: this request has been pending for ${age.toFixed(1)} days. Recommendation: ${brief.recommendation}. ${flagText}`,
-      );
-      try { await kvs.set(stampKey, { at: new Date().toISOString() }); } catch { /* ignore */ }
-      nudged.push(key);
+      const last = await kvs.get(`nudge:${key}`);
+      if (last) out[key] = last;
+    } catch { /* ignore */ }
+  }
+  return out;
+}
+
+async function reapplyActiveDelegations(now = Date.now()) {
+  if (typeof kvs.query !== 'function') return [];
+  const applied = [];
+  try {
+    let cursor;
+    do {
+      const page = await kvs.query().where('key', 'beginsWith', 'delegate:').limit(20).cursor(cursor).getMany();
+      for (const row of page.results || []) {
+        const rec = row.value;
+        if (!isActive(rec, now)) continue;
+        const results = await applyToPending(rec.fromAccountId, rec);
+        applied.push({ from: rec.fromAccountId, to: rec.toAccountId, results });
+      }
+      cursor = page.nextCursor;
+    } while (cursor);
+  } catch (e) {
+    applied.push({ error: e.message });
+  }
+  return applied;
+}
+
+export async function onStaleNudge() {
+  const now = Date.now();
+  const pending = await searchJql('approval = pending() ORDER BY created ASC', 50).catch(() => []);
+  const lastNudgeByKey = await loadNudgeStamps(pending.map((issue) => issue.key));
+  const planned = planStalePass({ issues: pending, lastNudgeByKey, now });
+  const nudged = [];
+  const errors = [];
+  for (const action of planned) {
+    try {
+      const brief = await buildIssueBrief(action.key);
+      const comment = formatNudgeComment({
+        ageExactDays: action.sla.ageExactDays,
+        recommendation: brief.recommendation,
+        flags: brief.flags,
+        band: action.sla.band,
+      });
+      await addInternalComment(action.key, comment);
+      try { await kvs.set(`nudge:${action.key}`, { at: new Date().toISOString(), band: action.sla.band }); } catch { /* ignore */ }
+      nudged.push(action.key);
     } catch (e) {
-      nudged.push(`${key}: ${e.message}`);
+      errors.push(action.key + ': ' + e.message);
     }
   }
-  // Also apply any still-active delegations onto newly pending requests
-  return { checked: pending.length, nudged };
+  const delegations = await reapplyActiveDelegations(now);
+  return { checked: pending.length, planned: planned.length, nudged, errors, delegations };
 }
 
 export { issueKeyOf, payloadOf, getDelegation, isActive };

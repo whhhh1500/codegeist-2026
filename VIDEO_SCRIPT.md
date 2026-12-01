@@ -10,7 +10,7 @@ Open Apps → ApprovalPilot on https://errorr0819dev.atlassian.net (or the Appro
 
 Voice: Approvers in Jira Service Management get a queue of requests and almost no context. They bounce between the ticket, past decisions, and a policy page. ApprovalPilot starts with one queue of everything waiting on you — including requests a teammate delegated — sorted by risk. You can act from the row, or open the issue for the full brief.
 
-Show: the summary counts (pending, need review, approvable), APRV-19 and APRV-22 at the top as review, APRV-21 as ask, APRV-20 as approvable. Point at Cover my queue at the top, then expand one row to show Approve / Decline / Ask requester. Do not submit those actions on the demo tickets.
+Show: the summary counts (pending, need review, approvable), APRV-19 and APRV-22 at the top as review, APRV-21 as ask, APRV-20 as approvable. Point out the Aging / Stale / Escalate lozenges and the past-SLA count when any request is old enough (demo tickets may still be fresh). Point at Cover my queue at the top, then expand one row to show Approve / Decline / Ask requester. Do not submit those actions on the demo tickets.
 
 Click APRV-19 to open the issue.
 

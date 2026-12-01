@@ -70,6 +70,19 @@ export async function addPublicComment(issueKey, body) {
   }
 }
 
+
+export async function addInternalComment(issueKey, body) {
+  try {
+    return await jiraRoute(route`/rest/servicedeskapi/request/${issueKey}/comment`, {
+      method: 'POST',
+      body: JSON.stringify({ body, public: false }),
+    });
+  } catch (e) {
+    return addPublicComment(issueKey, body);
+  }
+}
+
+
 export async function searchJql(jql, maxResults = 20) {
   try {
     const data = await jiraRoute(route`/rest/api/3/search/jql`, {

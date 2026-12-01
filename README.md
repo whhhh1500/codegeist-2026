@@ -9,14 +9,14 @@ Entry #1 [Decision Memory](https://github.com/whhhh1500/decision-memory) is a So
 ## Status (2026-12-01)
 
 - `rovo:mcp` is Preview (supported). Manifest includes `app.rovo` metadata (needs Forge CLI 16+ to deploy).
-- App registered and **deployed to development v2.2.0**, installed on Jira + Confluence at `errorr0819dev.atlassian.net`.
+- App registered and **deployed to development v2.3.0**, installed on Jira + Confluence at `errorr0819dev.atlassian.net`.
 - App id: `ari:cloud:ecosystem::app/0af462e1-cd58-4561-9a23-5cfe19efb8e6`
 - JSM project **APRV** (service desk id 1). Default assignee is UNASSIGNED (required: the approval workflow excludes reporter and assignee, so a PROJECT_LEAD default emptied the approver list).
-- Global page **ApprovalPilot** (Apps → ApprovalPilot) and project page **ApprovalPilot Queue** list the current user's pending approvals (including requests delegated to them), sorted by risk, with per-row Approve / Decline / Ask requester and a Cover my queue form at the top.
+- Global page **ApprovalPilot** (Apps → ApprovalPilot) and project page **ApprovalPilot Queue** list the current user's pending approvals (including requests delegated to them), sorted by risk, with per-row Approve / Decline / Ask requester and a Cover my queue form at the top. Rows carry an SLA lozenge (Aging after 1 day, Stale after 2, Escalate after 5). The hourly scheduled trigger posts an internal reminder on stale/escalate requests (2-day cooldown) and reapplies active delegation windows to newly pending requests without repeating comments.
 - Purchase policy: https://errorr0819dev.atlassian.net/wiki/spaces/ENG/pages/4947969/Purchase+approval+policy
 - Demo data (customer Jamie Chen, approver Zhang Shuai): APRV-16 Dell $1,200 approved, APRV-17 MacBook $1,400 approved, APRV-18 ThinkPad $1,300 declined, pending APRV-19 exec MacBook $8,500, APRV-20 Figma $3,900, APRV-21 "Buy office monitors", APRV-22 GitHub Advanced Security $15,000. Reseed with `python3 scripts/seed_aprv.py`.
 - Live brief check against those tickets: APRV-19 review (policy_mismatch CFO, unusual_amount, similar_declined), APRV-20 approve_under_policy, APRV-21 ask_requester (missing_amount + missing_info), APRV-22 review (policy_mismatch Legal).
-- Unit tests: `npm test` (30 passing) cover policy bands, JSM approval decisions, request-type extraction, the live flag cases above, and queue decorate / sort / summarize helpers.
+- Unit tests: `npm test` (43 passing) cover policy bands, JSM approval decisions, request-type extraction, the live flag cases above, queue decorate / sort / summarize helpers, and SLA bands / nudge planning.
 
 External MCP endpoint (after enabling tools in Admin): `https://mcp.atlassian.com/forge/0af462e1-cd58-4561-9a23-5cfe19efb8e6`
 

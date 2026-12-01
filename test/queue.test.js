@@ -14,6 +14,8 @@ describe('decorateQueueItem', () => {
     }, NOW);
     assert.equal(d.ageDays, 3);
     assert.equal(d.riskRank, 0);
+    assert.equal(d.sla.band, 'stale');
+    assert.equal(d.sla.shouldNudge, true);
     assert.equal(typeof d.sortKey, 'string');
     assert.match(d.sortKey, /APRV-19$/);
   });
@@ -31,6 +33,16 @@ describe('decorateQueueItem', () => {
   it('returns null ageDays when no date is present or the date is invalid', () => {
     assert.equal(decorateQueueItem({ key: 'A', recommendation: 'review' }, NOW).ageDays, null);
     assert.equal(decorateQueueItem({ key: 'B', pendingSince: 'not-a-date' }, NOW).ageDays, null);
+  });
+
+  it('attaches escalate SLA for requests older than 5 days', () => {
+    const d = decorateQueueItem({
+      key: 'APRV-OLD',
+      recommendation: 'review',
+      pendingSince: '2026-11-20T00:00:00.000Z',
+    }, NOW);
+    assert.equal(d.sla.band, 'escalate');
+    assert.equal(d.sla.shouldEscalate, true);
   });
 
   it('ranks ask_requester between review and approvable', () => {
@@ -99,7 +111,7 @@ describe('summarizeQueue', () => {
       { key: 'D', recommendation: 'approve_under_policy', delegated: true },
       { key: 'E', error: 'boom', delegated: true },
     ]);
-    assert.deepEqual(counts, { review: 2, ask: 1, approvable: 1, errors: 1, delegated: 3 });
+    assert.deepEqual(counts, { review: 2, ask: 1, approvable: 1, errors: 1, delegated: 3, aging: 0, stale: 0, escalate: 0 });
   });
 
   it('does not count an error item in a recommendation bucket', () => {
@@ -108,4 +120,17 @@ describe('summarizeQueue', () => {
     assert.equal(counts.errors, 1);
     assert.equal(counts.delegated, 0);
   });
+
+  it('counts stale and escalate bands from item.sla', () => {
+    const counts = summarizeQueue([
+      { key: 'A', recommendation: 'review', sla: { band: 'stale' } },
+      { key: 'B', recommendation: 'ask_requester', sla: { band: 'aging' } },
+      { key: 'C', recommendation: 'review', sla: { band: 'escalate' } },
+      { key: 'D', recommendation: 'approve_under_policy', sla: { band: 'ok' } },
+    ]);
+    assert.equal(counts.aging, 1);
+    assert.equal(counts.stale, 1);
+    assert.equal(counts.escalate, 1);
+  });
 });
+
