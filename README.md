@@ -51,7 +51,7 @@ npx @forge/cli@16 install -e development -s errorr0819dev.atlassian.net -p Jira 
 
 ## Next
 
-1. Confirm the ApprovalPilot queue (Apps → ApprovalPilot, or the APRV project page), open APRV-19..22 from the list, then the issue panel, then invoke `rovo:mcp` from a Rovo custom agent.
+1. Invoke `rovo:mcp` from a Rovo custom agent against APRV-19..22 (queue and issue panel verified live 2026-12-04: queue shows 4 pending, 2 review / 1 approvable / 1 ask requester).
 2. Production deploy, <3 min demo video, Devpost entry #2 (Business Teams + MCP bonus).
 
 ## Issue panel actions

@@ -1,6 +1,7 @@
 import api, { route, assumeTrustedRoute } from '@forge/api';
 import { normalizeIssue, adfToText, requestTypeFrom } from './brief.js';
 import { primaryAmount } from './text.js';
+import { approvalJql, isPendingFor, rankCandidates, OPEN_ISSUES_JQL } from './pendingScan.js';
 
 const jsonHeaders = { Accept: 'application/json', 'Content-Type': 'application/json' };
 
@@ -151,3 +152,19 @@ export function issueSearchToModel(issue) {
 }
 
 export { normalizeIssue };
+
+/**
+ * Issues with a pending approval (for accountId when given). Tries approval JQL first, then falls
+ * back to open issues checked against the JSM approval API (see pendingScan.js for why).
+ */
+export async function findPendingIssues(accountId, maxResults = 30) {
+  const viaJql = await searchJql(approvalJql(accountId), maxResults).catch(() => []);
+  if (viaJql.length) return viaJql;
+  const open = await searchJql(OPEN_ISSUES_JQL, 50).catch(() => []);
+  const hits = [];
+  for (const issue of rankCandidates(open, maxResults)) {
+    const approvals = await getApprovals(issue.key).catch(() => null);
+    if (approvals && isPendingFor(approvals, accountId)) hits.push(issue);
+  }
+  return hits;
+}

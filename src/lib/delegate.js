@@ -1,6 +1,6 @@
 import { kvs } from '@forge/kvs';
 import { parseUntil } from './text.js';
-import { addApproverToIssue, addPublicComment, getApprovals, searchJql, issueSearchToModel } from './jsm.js';
+import { addApproverToIssue, addPublicComment, getApprovals, searchJql, findPendingIssues, issueSearchToModel } from './jsm.js';
 
 const prefix = 'delegate:';
 
@@ -65,7 +65,7 @@ export async function applyDelegationToIssue(issueKey, record) {
 }
 
 export async function applyToPending(fromAccountId, record) {
-  const issues = await searchJql(`approver = "${fromAccountId}" AND approval = pending()`, 50);
+  const issues = await findPendingIssues(fromAccountId, 50);
   const results = [];
   for (const issue of issues) {
     try {

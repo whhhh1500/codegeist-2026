@@ -3,7 +3,7 @@ import { classifyDecision } from './lib/flags.js';
 import { decorateQueueItem, sortQueue, summarizeQueue } from './lib/queue.js';
 import { planStalePass, formatNudgeComment } from './lib/sla.js';
 import {
-  getIssue, getApprovals, getMyself, searchJql, issueSearchToModel,
+  getIssue, getApprovals, getMyself, searchJql, findPendingIssues, issueSearchToModel,
   answerApproval, addPublicComment, addInternalComment, searchUsers, normalizeIssue,
 } from './lib/jsm.js';
 import { findPolicyPages } from './lib/policy.js';
@@ -70,12 +70,12 @@ export async function buildIssueBrief(issueKey) {
 
 export async function listPendingForUser() {
   const me = await getMyself();
-  const mine = await searchJql('approver = currentUser() AND approval = pending() ORDER BY created ASC', 30);
+  const mine = await findPendingIssues(me.accountId, 30);
   const incoming = await listActiveIncoming(me.accountId);
   const extraKeys = new Set();
   const extraIssues = [];
   for (const rec of incoming) {
-    const found = await searchJql(`approver = "${rec.fromAccountId}" AND approval = pending() ORDER BY created ASC`, 20).catch(() => []);
+    const found = await findPendingIssues(rec.fromAccountId, 20).catch(() => []);
     for (const issue of found) {
       if (extraKeys.has(issue.key)) continue;
       extraKeys.add(issue.key);
@@ -221,7 +221,7 @@ async function reapplyActiveDelegations(now = Date.now()) {
 
 export async function onStaleNudge() {
   const now = Date.now();
-  const pending = await searchJql('approval = pending() ORDER BY created ASC', 50).catch(() => []);
+  const pending = await findPendingIssues(undefined, 50).catch(() => []);
   const lastNudgeByKey = await loadNudgeStamps(pending.map((issue) => issue.key));
   const planned = planStalePass({ issues: pending, lastNudgeByKey, now });
   const nudged = [];
