@@ -30,7 +30,7 @@ Requirements: a Jira Cloud site with Jira Service Management, and Confluence on 
 
 1. Open the install link, pick your site, install for **Jira** (and **Confluence** if offered), and accept the scopes. The app has no egress.
 2. Create a JSM project (IT service management or general service template) and a request type whose workflow has an **approval** step with an Approvers field. Set the project's default assignee to **Unassigned**; JSM drops the reporter and assignee from the approver list.
-3. In Confluence, create a page titled **Purchase approval policy**, for example:
+3. In Confluence, create a policy page (any title containing *policy* or *approval*; the request's own words are not required on the page, ApprovalPilot falls back to a broad search and prefers pages with dollar thresholds), for example **Purchase approval policy**:
    > All purchases must include the vendor name, a dollar amount, and a business justification. Purchases over $5,000 need CFO approval. Purchases over $100 and at or under $5,000 may be approved by a manager. Software subscriptions greater than $10k must be approved by Legal.
 4. Raise two or three requests (as a customer) with yourself as approver, for example `Laptop purchase … amount $1,200`, `… amount $8,500`, and one with no amount. Approve or decline one of them so history exists.
 5. Open **Apps → ApprovalPilot** (or the **ApprovalPilot Queue** project page): pending requests are sorted by risk with Approve / Decline / Ask requester. Open a request to see the **ApprovalPilot** issue panel brief, the policy link, and **Delegate**.

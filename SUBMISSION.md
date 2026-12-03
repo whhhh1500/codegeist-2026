@@ -46,6 +46,7 @@ Existing apps add rule engines for reminders or reassignment. We wanted to give 
 - **Empty approver lists**: the JSM approval step excludes the reporter and assignee, so a project default assignee equal to the approver silently produced zero approvers. The demo project uses an unassigned default.
 - **Decline status**: a declined request can carry an unrelated Jira resolution, so briefs read the approval's `finalDecision`, not the resolution.
 - **Policy text is prose**: "over $100 and at or under $5,000 may be approved by a manager" is a permissive band, while "over $5,000 need CFO approval" is a requirement. The parser distinguishes both so in-policy requests are not flagged.
+- **Finding the right policy page on any site**: a strict Confluence search that also required the request's words ("laptop") missed a generic purchase policy on a fresh site, so the brief silently lost its checks. ApprovalPilot now searches strict first, falls back to a broad policy search only when no thresholds were found, and ranks pages so ones with machine-readable thresholds and matching words win, while unrelated "approval process" pages are dropped.
 - **Agent safety**: MCP tools that write (approve, decline, delegate, ask) are described as confirm-first, and every action runs as the calling user, so JSM permissions still apply.
 
 ## Accomplishments that we're proud of
@@ -76,7 +77,7 @@ See README → **Install and try it (judges)**. Short version: install from the 
 
 ## Still missing before submit
 
-1. Production deploy (`npx @forge/cli@16 deploy -e production`) and install on the demo site.
+1. ~~Production deploy~~ done (production 2.1.0 on 2026-12-04, installed on errorr0819dev).
 2. Distribution → Sharing link from the Developer Console (browser, Atlassian login) → paste into README and the table above.
 3. Record the demo video from `VIDEO_SCRIPT.md` and upload to YouTube as Public.
 4. Make the repo public (or move the app into a public repo).

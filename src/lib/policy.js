@@ -1,21 +1,24 @@
 import api, { route } from '@forge/api';
-import { tokenize } from './text.js';
 import { policyPagesFromSearch } from './policyLinks.js';
+import { buildPolicyCqls, needsBroadSearch, rankPolicyPages, requestTokens } from './policySearch.js';
 
-export async function findPolicyPages({ requestType, summary, description } = {}) {
-  const tokens = tokenize([requestType, summary].filter(Boolean).join(' ')).slice(0, 4);
-  const clauses = ['type=page', '(title~policy OR title~approval OR text~"approval policy")'];
-  if (tokens.length) clauses.push(`text~"${tokens.join(' ')}"`);
-  const cql = clauses.join(' AND ');
+async function searchPolicy(cql) {
   try {
     const res = await api.asUser().requestConfluence(
       route`/wiki/rest/api/content/search?cql=${cql}&limit=5&expand=body.view,excerpt`,
       { headers: { Accept: 'application/json' } },
     );
     if (!res.ok) return [];
-    const data = await res.json();
-    return policyPagesFromSearch(data);
+    return policyPagesFromSearch(await res.json());
   } catch {
     return [];
   }
+}
+
+export async function findPolicyPages(issue = {}) {
+  const [first, broad] = buildPolicyCqls(issue);
+  const lists = [await searchPolicy(first)];
+  // Strict search can miss a generic policy page on a fresh site; retry broad only when needed.
+  if (broad && needsBroadSearch(lists[0])) lists.push(await searchPolicy(broad));
+  return rankPolicyPages(lists, requestTokens(issue));
 }
