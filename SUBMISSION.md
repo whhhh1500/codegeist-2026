@@ -11,7 +11,7 @@
 | Forge app id | `ari:cloud:ecosystem::app/0af462e1-cd58-4561-9a23-5cfe19efb8e6` |
 | Repo | https://github.com/whhhh1500/codegeist-2026 (public, MIT) |
 | Installation link | [Install link](https://developer.atlassian.com/console/install/0af462e1-cd58-4561-9a23-5cfe19efb8e6?signature=AYABeOLfv%2Fq3%2B6Q8mu%2FxneZRx%2FMAAAADAAdhd3Mta21zAEthcm46YXdzOmttczp1cy13ZXN0LTI6NzA5NTg3ODM1MjQzOmtleS83MDVlZDY3MC1mNTdjLTQxYjUtOWY5Yi1lM2YyZGNjMTQ2ZTcAuAECAQB4CxqLTo9l4lqXuFjNim1xJM%2Bp%2F3TVP9xHS2BrU5DRRucB2ZHhKWVSEFKCbinFpYxX4QAAAH4wfAYJKoZIhvcNAQcGoG8wbQIBADBoBgkqhkiG9w0BBwEwHgYJYIZIAWUDBAEuMBEEDH9pGZQJ5gbUWoRVGAIBEIA7qLx7abp4bXfl27xvPkpC183tP8GHBuS9qIEmyy0PCzKKoBjX1q9OKM0GICZM9a4HNosvxRuklEwifbYAB2F3cy1rbXMAS2Fybjphd3M6a21zOmV1LXdlc3QtMTo3MDk1ODc4MzUyNDM6a2V5LzQ2MzBjZTZiLTAwYzMtNGRlMi04NzdiLTYyN2UyMDYwZTVjYwC4AQICAHi9bVMAkme4qVQX1fQHo6ePw3H40A7cGfz7yrmSfBWMXgG50v1O8DCv76jqLOGnC4%2BKAAAAfjB8BgkqhkiG9w0BBwagbzBtAgEAMGgGCSqGSIb3DQEHATAeBglghkgBZQMEAS4wEQQMFL5Qjk7zHyKp6%2FIOAgEQgDtET%2BCk5U2PYvgHsDGvxxZ7AatNyBfdNOSww2y6IRb15JZMSmCXI2zGRwSgWCSDUaSfx90j3GjgwX6LKAAHYXdzLWttcwBLYXJuOmF3czprbXM6dXMtZWFzdC0xOjcwOTU4NzgzNTI0MzprZXkvNmMxMjBiYTAtNGNkNS00OTg1LWI4MmUtNDBhMDQ5NTJjYzU3ALgBAgIAeDYASx0XCjkny4iLV6vz%2BKtEGSGT6kdt0QRpkn6D%2FlVEASvcU5TqPHVNzojl17Kyk64AAAB%2BMHwGCSqGSIb3DQEHBqBvMG0CAQAwaAYJKoZIAWUDBAEuMBEEDE%2BOFEOgouvIb3QG8CARCAO9kWBzbuWtx6KR5tATo6nVQmze7xLNuELs9AIohcZYkrkezZEcpABABu19W0ony%2FE9hviFgGG19qHqJSAgAAAAAMAAAQAAAAAAAAAAAAAAAAAKd9W36WmiQme7EQsF4ssZn%2F%2F%2F%2F%2FAAAAAQAAAAAAAAAAAAAAAQAAADKkPsC01MSxXoreg3g55yHHGigjuVcASfvFBnhUzNvWeCt8hrMqF%2B%2BIA30bg8ZhNSGy%2BXkIXhJU3%2FXJIPxBPiW8L9I%3D&product=jira&product=confluence) |
-| Demo video | **TODO** — YouTube, Public, under 3 minutes (script: `VIDEO_SCRIPT.md`) |
+| Demo video | https://youtu.be/TU-BYP7C9Ps (Public, 1:58) |
 | Deadline | 2026-12-22 12:00 PST (2026-12-23 04:00 UTC+8) |
 
 ---
@@ -79,6 +79,6 @@ See README → **Install and try it (judges)**. Short version: install from the 
 
 1. ~~Production deploy~~ done (production 2.1.0 on 2026-12-04, installed on errorr0819dev).
 2. Distribution → Sharing link from the Developer Console (browser, Atlassian login) → paste into README and the table above.
-3. Record the demo video from `VIDEO_SCRIPT.md` and upload to YouTube as Public.
+3. ~~Record the demo video and upload to YouTube as Public~~ done: https://youtu.be/TU-BYP7C9Ps
 4. Make the repo public (or move the app into a public repo).
 5. Fill the Devpost form for entry #2 (Business Teams + MCP bonus).
