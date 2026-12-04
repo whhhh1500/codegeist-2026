@@ -1,0 +1,8 @@
+[
+ "ApprovalPilot. Approval briefs for Jira Service Management.",
+ "Approvers in finance, HR or IT rarely live in Jira, so requests stall. ApprovalPilot gives them one queue of every approval waiting on them, sorted by risk. The counters show what is pending, what needs review, what looks approvable, what needs more detail, and what is past its service level.",
+ "APRV-19 is an eight thousand five hundred dollar laptop. The policy says the CFO must approve above five thousand, and the CFO is not an approver. It is also twice the median of similar requests, and a similar one was declined.",
+ "APRV-20, a Figma renewal for three thousand nine hundred dollars, fits the manager band. The brief quotes the Confluence policy page and links to it, so the approver can decide with confidence.",
+ "APRV-21 has no amount and too little detail. One click asks the requester first.",
+ "Going on leave? Cover my queue lets you name a teammate and an end date. ApprovalPilot adds them as an approver until you are back. Built on Forge, it runs on Atlassian."
+]
